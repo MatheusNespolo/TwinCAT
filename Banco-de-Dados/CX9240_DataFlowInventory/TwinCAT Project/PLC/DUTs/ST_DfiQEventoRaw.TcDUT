@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_DfiQEventoRaw" Id="{09b816d9-2239-4d02-a170-7049e2625c5f}">
+    <Declaration><![CDATA[TYPE ST_DfiQEventoRaw :
+STRUCT
+	nId : LINT;
+	sTs : STRING(19);
+	sEvento : STRING(24);
+	sPeca : STRING(2);
+	sDetalhe : STRING(64);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -111,6 +111,21 @@
     <Compile Include="GVLs\GVL_Dfi.TcGVL">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\ST_DfiQSerieRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQResumoRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQContagemRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQEventoRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\spike\PRG_DfiSpikeLeitura.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Folder Include="DUTs" />
@@ -119,6 +134,7 @@
     <Folder Include="POUs" />
     <Folder Include="POUs\fb" />
     <Folder Include="POUs\test" />
+    <Folder Include="POUs\spike" />
   </ItemGroup>
   <ItemGroup>
     <PlaceholderReference Include="Tc2_Standard">
