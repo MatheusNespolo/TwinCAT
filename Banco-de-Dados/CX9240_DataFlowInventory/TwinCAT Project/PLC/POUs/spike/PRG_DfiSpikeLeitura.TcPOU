@@ -23,6 +23,10 @@ VAR
 	cbAlvo         : UDINT;
 	nRegistros     : UDINT;
 	sClasseEvento  : STRING(255);
+	// Controle de limpeza apos erro
+	bFalhou        : BOOL;
+	bConectado     : BOOL;
+	bResultado     : BOOL;
 
 	fbDb     : FB_SQLDatabaseEvt(sNetID := '', tTimeout := T#5S);
 	fbCmd    : FB_SQLCommandEvt(sNetID := '', tTimeout := T#5S);
@@ -40,6 +44,8 @@ CASE nEstado OF
 	IF bLer THEN
 		bLer := FALSE;
 		sErro := '';
+		bFalhou := FALSE;
+		ipEvento := 0;
 		CASE nCaso OF
 	1:
 		sSql       := 'SELECT id, CAST(1.5 AS REAL), estoque_a, estoque_b, estoque_c FROM estoque_hist ORDER BY id DESC LIMIT 3;';
@@ -81,9 +87,11 @@ CASE nEstado OF
 1: // conectar ao banco de dados
 	IF fbDb.Connect(hDBID := GVL_Dfi.gCfg.nDbId) THEN
 		IF NOT fbDb.bError THEN
+			bConectado := TRUE;
 			nEstado := 2;
 		ELSE
 			ipEvento := fbDb.ipTcResult;
+			bFalhou := TRUE;
 			nEstado := 99;
 		END_IF
 	END_IF
@@ -94,6 +102,7 @@ CASE nEstado OF
 			nEstado := 10;
 		ELSE
 			ipEvento := fbDb.ipTcResult;
+			bFalhou := TRUE;
 			nEstado := 99;
 		END_IF
 	END_IF
@@ -101,32 +110,38 @@ CASE nEstado OF
 10: // executa o comando (SELECT)
 	IF fbCmd.ExecuteDataReturn(pSQLCmd := ADR(sSql), cbSQLCmd := SIZEOF(sSql), pSQLDBResult := ADR(fbResult)) THEN
 		IF NOT fbCmd.bError THEN
+			bResultado := TRUE;
 			nEstado := 20;
 		ELSE
 			ipEvento := fbCmd.ipTcResult;
+			bFalhou := TRUE;
 			nEstado := 99;
 		END_IF
 	END_IF
 
 20: // le as linhas para o array do caso
-	IF fbResult.Read(0, nRegistros, pAlvo, cbAlvo, TRUE, FALSE) THEN
+	IF fbResult.Read(nStartIndex := 0, nRecordCount := nRegistros, pData := pAlvo, cbData := cbAlvo, bWithVerifying := TRUE, bDataRelease := FALSE) THEN
 		IF NOT fbResult.bError THEN
 			nEstado := 30;
 		ELSE
 			ipEvento := fbResult.ipTcResult;
+			bFalhou := TRUE;
 			nEstado := 99;
 		END_IF
 	END_IF
 
 30: // libera o cache de consulta
 	IF fbResult.Release() THEN
+		bResultado := FALSE;
 		nEstado := 40;
 	END_IF
 
 40: // encerra a conexao
 	IF fbDb.Disconnect() THEN
+		bConectado := FALSE;
 		IF fbDb.bError THEN
 			ipEvento := fbDb.ipTcResult;
+			bFalhou := TRUE;
 			nEstado := 99;
 		ELSE
 			nEstado := 0;
@@ -134,12 +149,41 @@ CASE nEstado OF
 	END_IF
 
 99: // erro 1: texto do evento
-	IF ipEvento.RequestEventText(1033, sErro, SIZEOF(sErro)) THEN
-		nEstado := 100;
+	IF ipEvento <> 0 THEN
+		IF ipEvento.RequestEventText(1033, sErro, SIZEOF(sErro)) THEN
+			nEstado := 100;
+		END_IF
+	ELSE
+		sErro := 'erro sem ipTcResult';
+		nEstado := 101;
 	END_IF
 
 100: // erro 2: classe do evento
-	IF ipEvento.RequestEventClassName(1033, sClasseEvento, SIZEOF(sClasseEvento)) THEN
+	IF ipEvento <> 0 THEN
+		IF ipEvento.RequestEventClassName(1033, sClasseEvento, SIZEOF(sClasseEvento)) THEN
+			nEstado := 101;
+		END_IF
+	ELSE
+		nEstado := 101;
+	END_IF
+
+101: // limpeza apos erro 1: libera o resultado, se existir
+	IF bResultado THEN
+		IF fbResult.Release() THEN
+			bResultado := FALSE;
+			nEstado := 102;
+		END_IF
+	ELSE
+		nEstado := 102;
+	END_IF
+
+102: // limpeza apos erro 2: desconecta, se conectado (nao sobrescreve sErro)
+	IF bConectado THEN
+		IF fbDb.Disconnect() THEN
+			bConectado := FALSE;
+			nEstado := 0;
+		END_IF
+	ELSE
 		nEstado := 0;
 	END_IF
 
