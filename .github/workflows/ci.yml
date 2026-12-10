@@ -1,0 +1,37 @@
+# Testes Python do benchmark de protocolos. O código de CLP precisa do TwinCAT XAE (Windows) e não compila aqui.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Comunicacao-Rede/Benchmark-Protocolos
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Comunicacao-Rede/Benchmark-Protocolos/requirements.txt
+      # Sem o Mosquitto, os testes de MQTT seriam pulados
+      - run: sudo apt-get update && sudo apt-get install -y mosquitto
+      # O perfil AppArmor do Ubuntu impede o Mosquitto de ler a configuração que os testes criam em /tmp
+      - run: sudo apparmor_parser -R /etc/apparmor.d/mosquitto
+      - run: pip install -r requirements.txt
+      - run: python -m pytest
