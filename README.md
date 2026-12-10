@@ -32,6 +32,10 @@ Todo projeto que é só um esqueleto de template (sem lógica de PLC implementad
 
 O `.gitignore` da raiz cobre arquivos específicos de PLC/TwinCAT (`.tpy`, `.compiled-library`, `_Boot/`, etc.), o template padrão de Visual Studio (`.vs/`, `bin/`, `obj/`, `*.suo`, `*.user`) e o cache/pacotes do TwinCAT HMI (`.engineering_servers/`, `Packages/`, `node_modules/`). Antes de dar `git add`, vale rodar `git status` e conferir se algum desses padrões não escapou — build artifacts não devem ser commitados.
 
+## Verificação automática (CI)
+
+Cada pull request roda [`ci.yml`](.github/workflows/ci.yml): os testes Python do [benchmark de protocolos](Comunicacao-Rede/Benchmark-Protocolos/), com servidores simulados. O código de CLP **não** é verificado lá, porque só compila no TwinCAT XAE: compile no PC antes de mesclar. A `main` só recebe mudança por PR com o CI verde.
+
 ## Próximos assuntos
 
 Ideias para expandir o repositório, por categoria:
