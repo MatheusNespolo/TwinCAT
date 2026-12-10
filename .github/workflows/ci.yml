@@ -31,15 +31,7 @@ jobs:
           cache-dependency-path: Comunicacao-Rede/Benchmark-Protocolos/requirements.txt
       # Sem o Mosquitto, os testes de MQTT seriam pulados
       - run: sudo apt-get update && sudo apt-get install -y mosquitto
+      # O perfil AppArmor do Ubuntu impede o Mosquitto de ler a configuração que os testes criam em /tmp
+      - run: sudo apparmor_parser -R /etc/apparmor.d/mosquitto
       - run: pip install -r requirements.txt
-      - name: Diagnóstico temporário
-        run: |
-          set +e
-          sudo aa-status 2>/dev/null | grep -i mosq; ls /etc/apparmor.d | grep -i mosq
-          mosquitto -h | head -1
-          f=$(mktemp /tmp/XXXX.conf); printf 'listener 18830 127.0.0.1\nallow_anonymous true\n' > $f
-          timeout 4 mosquitto -v -c $f; echo "mosquitto saiu $?"
-          (sleep 40) | timeout 45 python -m bench.sim_servers --cycle-ms 5 --exit-on-stdin-close > sim.log 2>&1 &
-          for t in 5 10 20; do sleep $t; echo "t=$t"; ss -ltn | grep -E '48400|5020|18830'; done
-          tail -50 sim.log
-          true
+      - run: python -m pytest
