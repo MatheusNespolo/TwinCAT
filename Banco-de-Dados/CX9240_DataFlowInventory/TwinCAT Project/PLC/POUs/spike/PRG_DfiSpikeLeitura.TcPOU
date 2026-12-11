@@ -1,0 +1,194 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="PRG_DfiSpikeLeitura" Id="{91e2fdd2-b8e5-45d0-a9e1-70e912bc12ae}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM PRG_DfiSpikeLeitura
+VAR_INPUT
+	// Pulso para iniciar a leitura do caso selecionado
+	bLer       : BOOL;
+	// Caso de teste 1..5 (ver implementacao)
+	nCaso      : INT;
+END_VAR
+VAR_OUTPUT
+	aSerie     : ARRAY[1..3] OF ST_DfiQSerieRaw;
+	aResumo    : ARRAY[1..1] OF ST_DfiQResumoRaw;
+	aContagem  : ARRAY[1..3] OF ST_DfiQContagemRaw;
+	aEventos   : ARRAY[1..3] OF ST_DfiQEventoRaw;
+	sErro      : STRING(255);
+END_VAR
+VAR
+	// Maquina de estados (mesma numeracao do LerDB)
+	nEstado        : USINT;
+	sSql           : STRING(255);
+	pAlvo          : POINTER TO BYTE;
+	cbAlvo         : UDINT;
+	nRegistros     : UDINT;
+	sClasseEvento  : STRING(255);
+	// Controle de limpeza apos erro
+	bFalhou        : BOOL;
+	bConectado     : BOOL;
+	bResultado     : BOOL;
+
+	fbDb     : FB_SQLDatabaseEvt(sNetID := '', tTimeout := T#5S);
+	fbCmd    : FB_SQLCommandEvt(sNetID := '', tTimeout := T#5S);
+	fbResult : FB_SQLResultEvt(sNetID := '', tTimeout := T#10S);
+	ipEvento : Tc3_EventLogger.I_TcMessage;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// SPIKE (descartavel, remover na Task 7): mostra como o TF6420 mapeia colunas
+// SQLite para campos de struct. Copia da maquina de estados do LerDB.
+
+CASE nEstado OF
+
+0: // espera
+	IF bLer THEN
+		bLer := FALSE;
+		sErro := '';
+		bFalhou := FALSE;
+		ipEvento := 0;
+		CASE nCaso OF
+	1:
+		sSql       := 'SELECT id, CAST(1.5 AS REAL), estoque_a, estoque_b, estoque_c FROM estoque_hist ORDER BY id DESC LIMIT 3;';
+		MEMSET(ADR(aSerie), 0, SIZEOF(aSerie));
+		pAlvo      := ADR(aSerie);
+		cbAlvo     := SIZEOF(aSerie);
+		nRegistros := UPPER_BOUND(aSerie, 1);
+	2:
+		sSql       := 'SELECT COALESCE(MIN(estoque_a),-1), COALESCE(MIN(estoque_b),-1), COALESCE(MIN(estoque_c),-1), COALESCE(MAX(estoque_a),-1), COALESCE(MAX(estoque_b),-1), COALESCE(MAX(estoque_c),-1), COUNT(*) FROM estoque_hist;';
+		MEMSET(ADR(aResumo), 0, SIZEOF(aResumo));
+		pAlvo      := ADR(aResumo);
+		cbAlvo     := SIZEOF(aResumo);
+		nRegistros := UPPER_BOUND(aResumo, 1);
+	3:
+		sSql       := 'SELECT COALESCE(MIN(estoque_a),-1), COALESCE(MIN(estoque_b),-1), COALESCE(MIN(estoque_c),-1), COALESCE(MAX(estoque_a),-1), COALESCE(MAX(estoque_b),-1), COALESCE(MAX(estoque_c),-1), COUNT(*) FROM estoque_hist WHERE ts_plc >= $'2030-01-01 00:00:00$';';
+		MEMSET(ADR(aResumo), 0, SIZEOF(aResumo));
+		pAlvo      := ADR(aResumo);
+		cbAlvo     := SIZEOF(aResumo);
+		nRegistros := UPPER_BOUND(aResumo, 1);
+	4:
+		sSql       := 'SELECT COALESCE(peca,$'-$'), evento, COUNT(*) FROM eventos_hist GROUP BY peca, evento LIMIT 3;';
+		MEMSET(ADR(aContagem), 0, SIZEOF(aContagem));
+		pAlvo      := ADR(aContagem);
+		cbAlvo     := SIZEOF(aContagem);
+		nRegistros := UPPER_BOUND(aContagem, 1);
+	5:
+		sSql       := 'SELECT id, substr(ts_plc,1,19), evento, COALESCE(peca,$'$'), COALESCE(detalhe,$'$') FROM eventos_hist ORDER BY id DESC LIMIT 3;';
+		MEMSET(ADR(aEventos), 0, SIZEOF(aEventos));
+		pAlvo      := ADR(aEventos);
+		cbAlvo     := SIZEOF(aEventos);
+		nRegistros := UPPER_BOUND(aEventos, 1);
+		ELSE
+			sErro := 'nCaso invalido (1..5)';
+			RETURN;
+		END_CASE
+		nEstado := 1;
+	END_IF
+
+1: // conectar ao banco de dados
+	IF fbDb.Connect(hDBID := GVL_Dfi.gCfg.nDbId) THEN
+		IF NOT fbDb.bError THEN
+			bConectado := TRUE;
+			nEstado := 2;
+		ELSE
+			ipEvento := fbDb.ipTcResult;
+			bFalhou := TRUE;
+			nEstado := 99;
+		END_IF
+	END_IF
+
+2: // inicializa o comando
+	IF fbDb.CreateCmd(ADR(fbCmd)) THEN
+		IF NOT fbDb.bError THEN
+			nEstado := 10;
+		ELSE
+			ipEvento := fbDb.ipTcResult;
+			bFalhou := TRUE;
+			nEstado := 99;
+		END_IF
+	END_IF
+
+10: // executa o comando (SELECT)
+	IF fbCmd.ExecuteDataReturn(pSQLCmd := ADR(sSql), cbSQLCmd := SIZEOF(sSql), pSQLDBResult := ADR(fbResult)) THEN
+		IF NOT fbCmd.bError THEN
+			bResultado := TRUE;
+			nEstado := 20;
+		ELSE
+			ipEvento := fbCmd.ipTcResult;
+			bFalhou := TRUE;
+			nEstado := 99;
+		END_IF
+	END_IF
+
+20: // le as linhas para o array do caso
+	IF fbResult.Read(nStartIndex := 0, nRecordCount := nRegistros, pData := pAlvo, cbData := cbAlvo, bWithVerifying := TRUE, bDataRelease := FALSE) THEN
+		IF NOT fbResult.bError THEN
+			nEstado := 30;
+		ELSE
+			ipEvento := fbResult.ipTcResult;
+			bFalhou := TRUE;
+			nEstado := 99;
+		END_IF
+	END_IF
+
+30: // libera o cache de consulta
+	IF fbResult.Release() THEN
+		bResultado := FALSE;
+		nEstado := 40;
+	END_IF
+
+40: // encerra a conexao
+	IF fbDb.Disconnect() THEN
+		bConectado := FALSE;
+		IF fbDb.bError THEN
+			ipEvento := fbDb.ipTcResult;
+			bFalhou := TRUE;
+			nEstado := 99;
+		ELSE
+			nEstado := 0;
+		END_IF
+	END_IF
+
+99: // erro 1: texto do evento
+	IF ipEvento <> 0 THEN
+		IF ipEvento.RequestEventText(1033, sErro, SIZEOF(sErro)) THEN
+			nEstado := 100;
+		END_IF
+	ELSE
+		sErro := 'erro sem ipTcResult';
+		nEstado := 101;
+	END_IF
+
+100: // erro 2: classe do evento
+	IF ipEvento <> 0 THEN
+		IF ipEvento.RequestEventClassName(1033, sClasseEvento, SIZEOF(sClasseEvento)) THEN
+			nEstado := 101;
+		END_IF
+	ELSE
+		nEstado := 101;
+	END_IF
+
+101: // limpeza apos erro 1: libera o resultado, se existir
+	IF bResultado THEN
+		IF fbResult.Release() THEN
+			bResultado := FALSE;
+			nEstado := 102;
+		END_IF
+	ELSE
+		nEstado := 102;
+	END_IF
+
+102: // limpeza apos erro 2: desconecta, se conectado (nao sobrescreve sErro)
+	IF bConectado THEN
+		IF fbDb.Disconnect() THEN
+			bConectado := FALSE;
+			nEstado := 0;
+		END_IF
+	ELSE
+		nEstado := 0;
+	END_IF
+
+END_CASE
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
