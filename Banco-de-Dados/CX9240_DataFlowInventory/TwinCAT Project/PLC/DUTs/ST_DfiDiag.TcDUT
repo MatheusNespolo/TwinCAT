@@ -16,6 +16,11 @@ STRUCT
 	sUltimoParseError : STRING(120);
 	sUltimoDbError    : STRING(255);
 	eWriterState      : E_DfiWriterState;
+	// consulta por periodo (HMI)
+	nConsultas          : ULINT;
+	nConsultaErros      : ULINT;
+	sUltimoErroConsulta : STRING(255);
+	eConsultaEstado     : E_DfiConsultaEstado;
 END_STRUCT
 END_TYPE
 ]]></Declaration>

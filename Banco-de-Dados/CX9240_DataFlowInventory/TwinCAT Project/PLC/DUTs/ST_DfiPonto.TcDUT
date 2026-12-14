@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_DfiPonto" Id="{2739dff9-7937-41ab-94fd-a08ea194ad04}">
+    <Declaration><![CDATA[TYPE ST_DfiPonto :
+STRUCT
+	// nomes minusculos x/y exigidos pelo TcHmiLineChart (unica excecao ao estilo Dfi)
+	x : LREAL;
+	y : LREAL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -14,6 +14,23 @@ VAR_GLOBAL
 	fbBuffer  : FB_DfiRowBuffer;
 	fbSampler : FB_DfiSampler;
 	fbWriter  : FB_DfiDbWriter;
+	// HMI "Estoque por periodo": contrato HMI <-> PLC
+	// O atributo TcHmiSymbol.AddSymbol mapeia o simbolo automaticamente no servidor da HMI.
+	// Se a Task 8 mostrar que nao mapeia, os simbolos sao mapeados manualmente no servidor.
+	{attribute 'TcHmiSymbol.AddSymbol'}
+	stQueryReq : ST_DfiQueryReq;
+	{attribute 'TcHmiSymbol.AddSymbol'}
+	stQueryRes : ST_DfiQueryRes;
+	{attribute 'TcHmiSymbol.AddSymbol'}
+	aGrafico : ARRAY[1..3, 1..241] OF ST_DfiPonto;
+	{attribute 'TcHmiSymbol.AddSymbol'}
+	aContagem : ARRAY[1..32] OF ST_DfiContagem;
+	{attribute 'TcHmiSymbol.AddSymbol'}
+	aEventos : ARRAY[1..100] OF ST_DfiEventoLinha;
+	{attribute 'TcHmiSymbol.AddSymbol'}
+	stEstoqueAtual : ST_EstoqueSnapshot;
+	{attribute 'TcHmiSymbol.AddSymbol'}
+	bEstoqueAtualValido : BOOL;
 END_VAR
 ]]></Declaration>
   </GVL>

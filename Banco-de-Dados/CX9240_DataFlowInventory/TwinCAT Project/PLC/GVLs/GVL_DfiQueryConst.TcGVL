@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_DfiQueryConst" Id="{c2e30dab-b36d-44c4-8b93-e7f8c0fea577}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	cMaxPontos         : UINT  := 240;
+	cMaxContagens      : UINT  := 32;
+	cMaxEventos        : UINT  := 100;
+	cBucketMinSeg      : UDINT := 60;
+	cMaxDiasPeriodo    : UDINT := 31;
+	cBufferMaxConsulta : UDINT := 16;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

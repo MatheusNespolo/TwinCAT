@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_DfiPeriodo" Id="{30b1e27b-1aae-4b74-b454-d95371a8f09d}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_DfiPeriodo :
+(
+	ULTIMA_HORA := 0,
+	HOJE := 1,
+	SETE_DIAS := 2,
+	PERSONALIZADO := 3
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

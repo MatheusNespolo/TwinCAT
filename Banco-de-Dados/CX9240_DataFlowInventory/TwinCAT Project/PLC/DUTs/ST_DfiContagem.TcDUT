@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_DfiContagem" Id="{1c173014-1dc7-41a9-80a0-978d5b424a44}">
+    <Declaration><![CDATA[TYPE ST_DfiContagem :
+STRUCT
+	sPeca   : STRING(2);
+	sEvento : STRING(24);
+	nQtd    : UDINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

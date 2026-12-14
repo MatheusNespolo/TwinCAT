@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_DfiConsultaEstado" Id="{c4bfd080-aedc-4e0f-ab59-053ce0ea185b}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_DfiConsultaEstado :
+(
+	OCIOSO := 0,
+	CONSULTANDO := 1,
+	CONCLUIDO := 2,
+	ERRO := 3
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
