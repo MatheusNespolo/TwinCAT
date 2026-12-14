@@ -1,0 +1,303 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_DfiPeriodo_Tests" Id="{aca528ce-9da4-4dda-b35e-f9986c957d46}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK F_DfiPeriodo_Tests EXTENDS TcUnit.FB_TestSuite
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[Test_Parse_Valido();
+Test_Parse_RejeitaInvalidos();
+Test_Parse_Bissexto();
+Test_UltimaHora();
+Test_Hoje();
+Test_Hoje_LogoAposMeiaNoite();
+Test_SeteDias_ViradaDeAno();
+Test_Personalizado_ViradaDeAno();
+Test_Personalizado_DeMaiorIgualAte();
+Test_Personalizado_Limite31Dias();
+Test_Personalizado_FormatoInvalido();
+Test_RelogioIndisponivel();
+Test_BucketSeg();
+]]></ST>
+    </Implementation>
+    <Method Name="Test_Parse_Valido" Id="{26efec5a-412c-4a85-b0bc-2b93b83646c8}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Parse_Valido
+VAR
+	bOk    : BOOL;
+	dtLido : DT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Parse_Valido');
+bOk := F_DfiTsParse(sTs := '2026-11-19 08:05:09', dtOut => dtLido);
+AssertTrue(Condition := bOk, Message := 'parse valido');
+AssertEquals_STRING(Expected := '2026-11-19 08:05:09', Actual := F_DfiDtToTs(dtIn := dtLido), Message := 'ida e volta');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Parse_RejeitaInvalidos" Id="{90c3d41f-7ac8-4caf-ab21-7967c795246d}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Parse_RejeitaInvalidos
+VAR
+	bOk    : BOOL;
+	dtLido : DT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Parse_RejeitaInvalidos');
+bOk := F_DfiTsParse(sTs := '2026-02-30 10:00:00', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := '30 de fevereiro');
+bOk := F_DfiTsParse(sTs := '2026-13-01 00:00:00', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'mes 13');
+bOk := F_DfiTsParse(sTs := '2026-11-19 24:00:00', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'hora 24');
+bOk := F_DfiTsParse(sTs := '2026-11-19 08:60:00', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'minuto 60');
+bOk := F_DfiTsParse(sTs := '2026-11-19T08:00:00', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'separador T');
+bOk := F_DfiTsParse(sTs := '2026-11-19 08:00:0$'', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'aspa no texto');
+bOk := F_DfiTsParse(sTs := '', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'vazio');
+bOk := F_DfiTsParse(sTs := '2026-11-19 08:00', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'sem segundos');
+bOk := F_DfiTsParse(sTs := '1999-12-31 23:59:59', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := 'ano antes de 2000');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Parse_Bissexto" Id="{f0ff6e57-3917-48b8-9d6b-636092663dff}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Parse_Bissexto
+VAR
+	bOk    : BOOL;
+	dtLido : DT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Parse_Bissexto');
+bOk := F_DfiTsParse(sTs := '2028-02-29 12:00:00', dtOut => dtLido);
+AssertTrue(Condition := bOk, Message := '29/02/2028 existe');
+bOk := F_DfiTsParse(sTs := '2026-02-29 12:00:00', dtOut => dtLido);
+AssertFalse(Condition := bOk, Message := '29/02/2026 nao existe');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_UltimaHora" Id="{68723642-8fe9-4c4a-97b7-622dfcf123b4}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_UltimaHora
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('UltimaHora');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.ULTIMA_HORA, sDe := '', sAte := '', sAgora := '2026-11-19 00:30:00',
+	sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertTrue(Condition := bOk, Message := 'resolvido');
+AssertEquals_STRING(Expected := '2026-11-18 23:30:00', Actual := sDeOut, Message := 'De');
+AssertEquals_STRING(Expected := '2026-11-19 00:30:01', Actual := sAteOut, Message := 'Ate');
+AssertEquals_UDINT(Expected := 3601, Actual := nDurSeg, Message := 'duracao');
+AssertEquals_STRING(Expected := '', Actual := sErro, Message := 'sem erro');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Hoje" Id="{e94c3d61-7374-48db-8eb6-36500f43f76d}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Hoje
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Hoje');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.HOJE, sDe := '', sAte := '', sAgora := '2026-11-19 14:00:00',
+	sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertTrue(Condition := bOk, Message := 'resolvido');
+AssertEquals_STRING(Expected := '2026-11-19 00:00:00', Actual := sDeOut, Message := 'De');
+AssertEquals_STRING(Expected := '2026-11-19 14:00:01', Actual := sAteOut, Message := 'Ate');
+AssertEquals_UDINT(Expected := 50401, Actual := nDurSeg, Message := 'duracao');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Hoje_LogoAposMeiaNoite" Id="{b077bcad-e35c-4a0c-8683-98ed1f88d4d2}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Hoje_LogoAposMeiaNoite
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Hoje_LogoAposMeiaNoite');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.HOJE, sDe := '', sAte := '', sAgora := '2026-11-19 00:00:00',
+	sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertTrue(Condition := bOk, Message := 'resolvido');
+AssertEquals_STRING(Expected := '2026-11-19 00:00:00', Actual := sDeOut, Message := 'De');
+AssertEquals_STRING(Expected := '2026-11-19 00:00:01', Actual := sAteOut, Message := 'Ate');
+AssertEquals_UDINT(Expected := 1, Actual := nDurSeg, Message := 'duracao nao nula');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_SeteDias_ViradaDeAno" Id="{0342b54a-4365-4c45-a4f3-906bcef5529a}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_SeteDias_ViradaDeAno
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('SeteDias_ViradaDeAno');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.SETE_DIAS, sDe := '', sAte := '', sAgora := '2027-01-03 10:00:00',
+	sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertTrue(Condition := bOk, Message := 'resolvido');
+AssertEquals_STRING(Expected := '2026-12-27 10:00:00', Actual := sDeOut, Message := 'De');
+AssertEquals_STRING(Expected := '2027-01-03 10:00:01', Actual := sAteOut, Message := 'Ate');
+AssertEquals_UDINT(Expected := 604801, Actual := nDurSeg, Message := 'duracao');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Personalizado_ViradaDeAno" Id="{106f1367-7e0f-4e2b-a417-1bcb12c71592}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Personalizado_ViradaDeAno
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Personalizado_ViradaDeAno');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.PERSONALIZADO, sDe := '2026-12-31 23:00:00', sAte := '2027-01-01 01:00:00',
+	sAgora := '2027-01-02 12:00:00', sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertTrue(Condition := bOk, Message := 'resolvido');
+AssertEquals_STRING(Expected := '2026-12-31 23:00:00', Actual := sDeOut, Message := 'De = entrada');
+AssertEquals_STRING(Expected := '2027-01-01 01:00:00', Actual := sAteOut, Message := 'Ate = entrada');
+AssertEquals_UDINT(Expected := 7200, Actual := nDurSeg, Message := 'duracao');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Personalizado_DeMaiorIgualAte" Id="{cfb23d8c-2331-44c6-b22b-f85e11d9c2a2}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Personalizado_DeMaiorIgualAte
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Personalizado_DeMaiorIgualAte');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.PERSONALIZADO, sDe := '2026-11-19 08:00:00', sAte := '2026-11-19 08:00:00',
+	sAgora := '2026-11-19 14:00:00', sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertFalse(Condition := bOk, Message := 'recusado');
+AssertEquals_STRING(Expected := 'periodo invalido: De >= Ate', Actual := sErro, Message := 'texto do erro');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Personalizado_Limite31Dias" Id="{b0ed1021-c803-4413-bf25-85f4524d753a}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Personalizado_Limite31Dias
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Personalizado_Limite31Dias');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.PERSONALIZADO, sDe := '2026-01-01 00:00:00', sAte := '2026-02-01 00:00:00',
+	sAgora := '2026-11-19 14:00:00', sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertTrue(Condition := bOk, Message := 'exatamente 31 dias aceito');
+AssertEquals_UDINT(Expected := 2678400, Actual := nDurSeg, Message := 'duracao 31 dias');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.PERSONALIZADO, sDe := '2026-01-01 00:00:00', sAte := '2026-02-01 00:00:01',
+	sAgora := '2026-11-19 14:00:00', sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertFalse(Condition := bOk, Message := '31 dias + 1 s recusado');
+AssertEquals_STRING(Expected := 'periodo invalido: maximo 31 dias', Actual := sErro, Message := 'texto do erro');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_Personalizado_FormatoInvalido" Id="{081449ea-8947-4466-8268-7188089e19e1}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_Personalizado_FormatoInvalido
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('Personalizado_FormatoInvalido');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.PERSONALIZADO, sDe := '19/11/2026 08:00', sAte := '2026-11-19 10:00:00',
+	sAgora := '2026-11-19 14:00:00', sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertFalse(Condition := bOk, Message := 'De invalido');
+AssertEquals_STRING(Expected := 'periodo invalido: formato De', Actual := sErro, Message := 'texto erro De');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.PERSONALIZADO, sDe := '2026-11-19 08:00:00', sAte := 'x',
+	sAgora := '2026-11-19 14:00:00', sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertFalse(Condition := bOk, Message := 'Ate invalido');
+AssertEquals_STRING(Expected := 'periodo invalido: formato Ate', Actual := sErro, Message := 'texto erro Ate');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_RelogioIndisponivel" Id="{2d9731ab-da99-4ffa-b4e7-ac2638f50ec8}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_RelogioIndisponivel
+VAR
+	bOk      : BOOL;
+	sDeOut   : STRING(19);
+	sAteOut  : STRING(19);
+	nDurSeg  : UDINT;
+	sErro    : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('RelogioIndisponivel');
+bOk := F_DfiResolvePeriodo(ePeriodo := E_DfiPeriodo.HOJE, sDe := '', sAte := '', sAgora := '0000-00-00 00:00:00',
+	sDeOut => sDeOut, sAteOut => sAteOut, nDurSeg => nDurSeg, sErro => sErro);
+AssertFalse(Condition := bOk, Message := 'recusado');
+AssertEquals_STRING(Expected := 'relogio do PLC indisponivel', Actual := sErro, Message := 'texto do erro');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Test_BucketSeg" Id="{6630f117-c96c-428f-abe4-f777bcab6c16}">
+      <Declaration><![CDATA[METHOD PRIVATE Test_BucketSeg
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('BucketSeg');
+AssertEquals_UDINT(Expected := 60, Actual := F_DfiBucketSeg(nDurSeg := 0), Message := '0 s');
+AssertEquals_UDINT(Expected := 60, Actual := F_DfiBucketSeg(nDurSeg := 3601), Message := 'ultima hora');
+AssertEquals_UDINT(Expected := 60, Actual := F_DfiBucketSeg(nDurSeg := 7200), Message := '2 h');
+AssertEquals_UDINT(Expected := 211, Actual := F_DfiBucketSeg(nDurSeg := 50401), Message := 'hoje ate 14h');
+AssertEquals_UDINT(Expected := 2521, Actual := F_DfiBucketSeg(nDurSeg := 604801), Message := 'sete dias');
+AssertEquals_UDINT(Expected := 11160, Actual := F_DfiBucketSeg(nDurSeg := 2678400), Message := '31 dias');
+TEST_FINISHED();
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

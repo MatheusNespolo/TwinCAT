@@ -11,6 +11,7 @@ VAR
 	fbSqlBuilderTests: FB_DfiSqlBuilder_Tests;
 	fbNowStringTests : F_DfiNowString_Tests;
 	fbDbWriterTests  : FB_DfiDbWriter_Tests;
+	fbPeriodoTests   : F_DfiPeriodo_Tests;
 END_VAR
 ]]></Declaration>
     <Implementation>

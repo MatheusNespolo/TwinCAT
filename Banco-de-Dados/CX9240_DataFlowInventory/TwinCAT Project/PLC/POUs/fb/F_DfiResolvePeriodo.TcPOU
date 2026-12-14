@@ -1,0 +1,98 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_DfiResolvePeriodo" Id="{8363dfc4-49d9-46b4-ac0b-b082103f5538}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_DfiResolvePeriodo : BOOL
+VAR_INPUT
+	ePeriodo : E_DfiPeriodo;
+	sDe      : STRING(19);
+	sAte     : STRING(19);
+	sAgora   : STRING(19);
+END_VAR
+VAR_OUTPUT
+	sDeOut  : STRING(19);
+	sAteOut : STRING(19);
+	nDurSeg : UDINT;
+	sErro   : STRING(80);
+END_VAR
+VAR
+	bValido : BOOL;
+	dtAgora : DT;
+	dtDe    : DT;
+	dtAte   : DT;
+	nAgora  : UDINT;
+	nDe     : UDINT;
+	nAte    : UDINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Resolve o periodo pedido pela HMI em limites [De, Ate) no relogio do PLC.
+// Presets: Ate = agora + 1 s (inclui o segundo corrente).
+// PERSONALIZADO: valida formato, De < Ate e no maximo 31 dias; saidas = entradas.
+// Em erro: FALSE, sErro com o texto exato do contrato, demais saidas vazias/0.
+F_DfiResolvePeriodo := FALSE;
+sDeOut  := '';
+sAteOut := '';
+nDurSeg := 0;
+sErro   := '';
+
+bValido := F_DfiTsParse(sTs := sAgora, dtOut => dtAgora);
+IF NOT bValido THEN
+	sErro := 'relogio do PLC indisponivel';
+	RETURN;
+END_IF
+nAgora := DT_TO_UDINT(dtAgora);
+
+CASE ePeriodo OF
+	E_DfiPeriodo.ULTIMA_HORA:
+		nDe  := nAgora - 3600;
+		nAte := nAgora + 1;
+
+	E_DfiPeriodo.HOJE:
+		bValido := F_DfiTsParse(sTs := CONCAT(LEFT(sAgora, 10), ' 00:00:00'), dtOut => dtDe);
+		nDe  := DT_TO_UDINT(dtDe);
+		nAte := nAgora + 1;
+
+	E_DfiPeriodo.SETE_DIAS:
+		nDe  := nAgora - 604800;
+		nAte := nAgora + 1;
+
+	E_DfiPeriodo.PERSONALIZADO:
+		bValido := F_DfiTsParse(sTs := sDe, dtOut => dtDe);
+		IF NOT bValido THEN
+			sErro := 'periodo invalido: formato De';
+			RETURN;
+		END_IF
+		bValido := F_DfiTsParse(sTs := sAte, dtOut => dtAte);
+		IF NOT bValido THEN
+			sErro := 'periodo invalido: formato Ate';
+			RETURN;
+		END_IF
+		nDe  := DT_TO_UDINT(dtDe);
+		nAte := DT_TO_UDINT(dtAte);
+		IF nDe >= nAte THEN
+			sErro := 'periodo invalido: De >= Ate';
+			RETURN;
+		END_IF
+		IF (nAte - nDe) > (GVL_DfiQueryConst.cMaxDiasPeriodo * 86400) THEN
+			sErro := 'periodo invalido: maximo 31 dias';
+			RETURN;
+		END_IF
+		sDeOut  := sDe;
+		sAteOut := sAte;
+		nDurSeg := nAte - nDe;
+		F_DfiResolvePeriodo := TRUE;
+		RETURN;
+
+ELSE
+	sErro := 'periodo invalido: tipo';
+	RETURN;
+END_CASE
+
+sDeOut  := F_DfiDtToTs(dtIn := UDINT_TO_DT(nDe));
+sAteOut := F_DfiDtToTs(dtIn := UDINT_TO_DT(nAte));
+nDurSeg := nAte - nDe;
+F_DfiResolvePeriodo := TRUE;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

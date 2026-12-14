@@ -1,0 +1,88 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_DfiTsParse" Id="{d9b62231-7bd5-411e-bd1e-26d199e2131e}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_DfiTsParse : BOOL
+VAR_INPUT
+	sTs : STRING(19);
+END_VAR
+VAR_OUTPUT
+	dtOut : DT;
+END_VAR
+VAR
+	nPos     : INT;
+	nCodigo  : BYTE;
+	aDigito  : ARRAY[0..18] OF INT;
+	nAno     : INT;
+	nMes     : INT;
+	nDia     : INT;
+	nHora    : INT;
+	nMin     : INT;
+	nSeg     : INT;
+	nDiasMes : INT;
+	sDt      : STRING(23);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Valida e converte 'YYYY-MM-DD HH:MM:SS' (exatamente 19 chars) em DT.
+// TRUE so se o formato e todas as faixas forem validos: ano 2000..2099,
+// mes 1..12, dia 1..dias do mes (bissexto = divisivel por 4, suficiente
+// para 2000..2099), hora 0..23, min/seg 0..59. A validacao e feita aqui,
+// digito a digito: STRING_TO_DT nao serve para rejeitar entrada ruim.
+// Em caso de FALSE, dtOut fica em DT#1970-01-01-00:00:00.
+F_DfiTsParse := FALSE;
+dtOut := DT#1970-01-01-00:00:00;
+
+IF LEN(sTs) <> 19 THEN
+	RETURN;
+END_IF
+
+// sTs[n] e o byte na posicao n, base 0
+FOR nPos := 0 TO 18 DO
+	nCodigo := sTs[nPos];
+	CASE nPos OF
+		4, 7:
+			IF nCodigo <> 16#2D THEN RETURN; END_IF // '-'
+		10:
+			IF nCodigo <> 16#20 THEN RETURN; END_IF // ' '
+		13, 16:
+			IF nCodigo <> 16#3A THEN RETURN; END_IF // ':'
+	ELSE
+		IF (nCodigo < 16#30) OR (nCodigo > 16#39) THEN RETURN; END_IF // '0'..'9'
+		aDigito[nPos] := BYTE_TO_INT(nCodigo) - 16#30;
+	END_CASE
+END_FOR
+
+nAno  := aDigito[0] * 1000 + aDigito[1] * 100 + aDigito[2] * 10 + aDigito[3];
+nMes  := aDigito[5] * 10 + aDigito[6];
+nDia  := aDigito[8] * 10 + aDigito[9];
+nHora := aDigito[11] * 10 + aDigito[12];
+nMin  := aDigito[14] * 10 + aDigito[15];
+nSeg  := aDigito[17] * 10 + aDigito[18];
+
+IF (nAno < 2000) OR (nAno > 2099) THEN RETURN; END_IF
+IF (nMes < 1) OR (nMes > 12) THEN RETURN; END_IF
+
+CASE nMes OF
+	2:
+		IF (nAno MOD 4) = 0 THEN nDiasMes := 29; ELSE nDiasMes := 28; END_IF
+	4, 6, 9, 11:
+		nDiasMes := 30;
+ELSE
+	nDiasMes := 31;
+END_CASE
+
+IF (nDia < 1) OR (nDia > nDiasMes) THEN RETURN; END_IF
+IF nHora > 23 THEN RETURN; END_IF
+IF nMin > 59 THEN RETURN; END_IF
+IF nSeg > 59 THEN RETURN; END_IF
+
+// 'DT#YYYY-MM-DD-HH:MM:SS'
+sDt := CONCAT('DT#', LEFT(sTs, 10));
+sDt := CONCAT(sDt, '-');
+sDt := CONCAT(sDt, RIGHT(sTs, 8));
+dtOut := STRING_TO_DT(sDt);
+F_DfiTsParse := TRUE;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

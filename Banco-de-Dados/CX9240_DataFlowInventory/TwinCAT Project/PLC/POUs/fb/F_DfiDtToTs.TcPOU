@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_DfiDtToTs" Id="{6483bece-d182-439c-9438-585463b95a95}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_DfiDtToTs : STRING(19)
+VAR_INPUT
+	dtIn : DT;
+END_VAR
+VAR
+	sDt : STRING(23);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// DT -> 'YYYY-MM-DD HH:MM:SS' (formato das colunas ts_plc do SQLite).
+// DT_TO_STRING devolve 'DT#2026-11-19-08:05:09':
+// posicoes 4..13 = data, 14 = '-', 15..22 = hora.
+sDt := DT_TO_STRING(dtIn);
+F_DfiDtToTs := CONCAT(MID(sDt, 10, 4), ' ');
+F_DfiDtToTs := CONCAT(F_DfiDtToTs, MID(sDt, 8, 15));
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
