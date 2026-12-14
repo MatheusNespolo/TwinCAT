@@ -104,6 +104,8 @@ GVL_Dfi.gDiag.sUltimoDbError   := GVL_Dfi.fbWriter.sLastError;
 GVL_Dfi.gDiag.nBufferCount     := GVL_Dfi.fbBuffer.nCount;
 GVL_Dfi.gDiag.nBufferHighWater := GVL_Dfi.fbBuffer.nHighWater;
 GVL_Dfi.gDiag.nBufferDropped   := GVL_Dfi.fbBuffer.nDropped;
+
+PRG_DfiSpikeLeitura();  // SPIKE - remover na Task 7
 ]]></ST>
     </Implementation>
   </POU>

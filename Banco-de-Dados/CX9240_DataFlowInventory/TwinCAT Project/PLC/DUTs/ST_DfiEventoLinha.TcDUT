@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_DfiEventoLinha" Id="{755e9ed2-42c3-4e87-8c3b-37b07d18fe1e}">
+    <Declaration><![CDATA[TYPE ST_DfiEventoLinha :
+STRUCT
+	sTs      : STRING(19);
+	sEvento  : STRING(24);
+	sPeca    : STRING(2);
+	sDetalhe : STRING(64);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

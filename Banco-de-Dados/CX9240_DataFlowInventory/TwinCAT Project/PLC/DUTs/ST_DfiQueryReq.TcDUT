@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_DfiQueryReq" Id="{5a5570f8-ebaa-47a4-89f7-41634d82fccb}">
+    <Declaration><![CDATA[TYPE ST_DfiQueryReq :
+STRUCT
+	ePeriodo   : E_DfiPeriodo;
+	sDe        : STRING(19);
+	sAte       : STRING(19);
+	bConsultar : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_DfiQContagemRaw" Id="{a1e55280-6f4d-4614-b705-596dd50d1a86}">
+    <Declaration><![CDATA[TYPE ST_DfiQContagemRaw :
+STRUCT
+	sPeca : STRING(2);
+	sEvento : STRING(24);
+	nQtd : LINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

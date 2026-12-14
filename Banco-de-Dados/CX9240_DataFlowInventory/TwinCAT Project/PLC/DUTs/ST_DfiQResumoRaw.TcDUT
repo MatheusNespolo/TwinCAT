@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_DfiQResumoRaw" Id="{425b6c0d-408d-4884-8f59-a0cb3d17de19}">
+    <Declaration><![CDATA[TYPE ST_DfiQResumoRaw :
+STRUCT
+	nMinA : LINT;
+	nMinB : LINT;
+	nMinC : LINT;
+	nMaxA : LINT;
+	nMaxB : LINT;
+	nMaxC : LINT;
+	nAmostras : LINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

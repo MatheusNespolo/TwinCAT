@@ -111,6 +111,45 @@
     <Compile Include="GVLs\GVL_Dfi.TcGVL">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\ST_DfiQSerieRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQResumoRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQContagemRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQEventoRaw.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\E_DfiPeriodo.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\E_DfiConsultaEstado.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQueryReq.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiQueryRes.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiPonto.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiContagem.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_DfiEventoLinha.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="GVLs\GVL_DfiQueryConst.TcGVL">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\spike\PRG_DfiSpikeLeitura.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Folder Include="DUTs" />
@@ -119,6 +158,7 @@
     <Folder Include="POUs" />
     <Folder Include="POUs\fb" />
     <Folder Include="POUs\test" />
+    <Folder Include="POUs\spike" />
   </ItemGroup>
   <ItemGroup>
     <PlaceholderReference Include="Tc2_Standard">
