@@ -150,6 +150,21 @@
     <Compile Include="POUs\spike\PRG_DfiSpikeLeitura.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="POUs\fb\F_DfiTsParse.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\fb\F_DfiDtToTs.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\fb\F_DfiResolvePeriodo.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\fb\F_DfiBucketSeg.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\test\F_DfiPeriodo_Tests.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Folder Include="DUTs" />

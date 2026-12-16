@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_DfiBucketSeg" Id="{4c72139b-346d-43d8-90da-32260c386106}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_DfiBucketSeg : UDINT
+VAR_INPUT
+	nDurSeg : UDINT;
+END_VAR
+VAR
+	nMaxPontos : UDINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Largura do bucket do grafico: divide o periodo em no maximo cMaxPontos (240)
+// buckets, arredondando para cima, e nunca menos que cBucketMinSeg (60 s).
+nMaxPontos := UINT_TO_UDINT(GVL_DfiQueryConst.cMaxPontos);
+F_DfiBucketSeg := MAX(GVL_DfiQueryConst.cBucketMinSeg, (nDurSeg + nMaxPontos - 1) / nMaxPontos);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
